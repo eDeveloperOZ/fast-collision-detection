@@ -2,6 +2,8 @@
 
 These experiments measure whether changing how ST-kNN refines vertex–triangle (VT) candidates affects the frame in which a new critical contact is first detected. Each experiment uses the official **32K Single-Layer Fold** and **32K Two-Layer Shear** trajectories, an exact CPU reference, and the native Metal backend at hash stride 2.
 
+[Full four-arm medians and ranges](post31-summary.md) · [All 64 measured scene records](post31.csv.gz) · [Source and build digests](post31-manifest.json)
+
 ## Reproduce the four-arm comparison
 
 Use a Metal-capable Mac, macOS 14 or later, Swift 5.10 or later, Git, and Python 3.9 or later. Run these commands from the directory containing this README. Set `FCD_REPO` to a local FastCollision checkout containing the pinned commits. Each run requires a new output directory.

@@ -1,0 +1,61 @@
+{
+  "base": "f734bcd3d6a02b37133a4a647afb6b5d2f485245",
+  "machine": "Apple M1",
+  "macOS": "27.2.1",
+  "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.2.0",
+  "hash_stride": 2,
+  "timing_passes": 3,
+  "scenes": [
+    "32K Single-Layer Fold",
+    "32K Two-Layer Shear"
+  ],
+  "arm_labels": {
+    "A": "baseline",
+    "B": "primary-only",
+    "C": "dual-spatial",
+    "D": "temporal-two"
+  },
+  "round_order": [
+    "ABDC",
+    "BCAD",
+    "CDBA",
+    "DACB",
+    "ABDC",
+    "BCAD",
+    "CDBA",
+    "DACB"
+  ],
+  "arms": {
+    "baseline": {
+      "shader_sha256": "65d50ff208c073b75ef8d03d7110a913142507531f41a9dead3a78ab1b926ac3",
+      "binary_sha256": "dde4a828ed16b20401a01b593d7072b73ddfd3eba3a1a2e1fca615936db68543",
+      "oracle_sha256": "4e9b91196b66baadac45af58816ee5bf4b28e2e29b1ae8fa5e9d438e962983ea",
+      "scenes_sha256": "d5e6c6d5b8bff4634e309cd1e0c55984d8e54e002d32043018cb68937782a241",
+      "harness_sha256": "b239e8339c06214c469358abb13c50c4e933ad204776b6300b16dd6fb38c272c"
+    },
+    "primary-only": {
+      "patch_sha256": "bf7f571f629ce07bce22c13a01b1c58087786f4edb5fde40776496dd78a7f690",
+      "shader_sha256": "f8e62438af9a86d6f7df3e29a45b5761e4703b8fe129b864a3732e6ad3f16f74",
+      "binary_sha256": "8590faccfa9081b85d1e65525b851c12aeb24348d89ae5601cd5fd31a59e7777",
+      "oracle_sha256": "4e9b91196b66baadac45af58816ee5bf4b28e2e29b1ae8fa5e9d438e962983ea",
+      "scenes_sha256": "d5e6c6d5b8bff4634e309cd1e0c55984d8e54e002d32043018cb68937782a241",
+      "harness_sha256": "b239e8339c06214c469358abb13c50c4e933ad204776b6300b16dd6fb38c272c"
+    },
+    "dual-spatial": {
+      "patch_sha256": "9a18c5bb249fe1bbfe1f3c9eb75cc3f1b70fb42ef872e222418a3f5f8f889d29",
+      "shader_sha256": "4e9872c23c31ccdc141790af1b3f473c4f84720ce613442616e5c6e2a073f847",
+      "binary_sha256": "caa543674c4f324682088a09d033fb919ae2b0ca53b601e8b681381fb29444bd",
+      "oracle_sha256": "4e9b91196b66baadac45af58816ee5bf4b28e2e29b1ae8fa5e9d438e962983ea",
+      "scenes_sha256": "d5e6c6d5b8bff4634e309cd1e0c55984d8e54e002d32043018cb68937782a241",
+      "harness_sha256": "b239e8339c06214c469358abb13c50c4e933ad204776b6300b16dd6fb38c272c"
+    },
+    "temporal-two": {
+      "patch_sha256": "668c298a93c9a8fdc1c7f95011ee5b589ef7d380e38c11392e537f75c8ffc422",
+      "shader_sha256": "73bd0f94e48616d7d67381be0579f8f61d03a2c3c0feabc97d207aad8155dc1c",
+      "binary_sha256": "87024399ef0770347b0dafa455cebee16802927fe8f00e7e1568484ab4c09442",
+      "oracle_sha256": "4e9b91196b66baadac45af58816ee5bf4b28e2e29b1ae8fa5e9d438e962983ea",
+      "scenes_sha256": "d5e6c6d5b8bff4634e309cd1e0c55984d8e54e002d32043018cb68937782a241",
+      "harness_sha256": "b239e8339c06214c469358abb13c50c4e933ad204776b6300b16dd6fb38c272c"
+    }
+  }
+}

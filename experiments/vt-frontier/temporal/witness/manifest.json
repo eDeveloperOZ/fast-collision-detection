@@ -1,0 +1,22 @@
+{
+  "base": "831696c6dd470eb69295e724fd0ea81779831c4a",
+  "patch_sha256": "90806dce5c416baf16e2835e0cb14eb79060a2b659ebc352e20d2f836e5ba528",
+  "frame": 19,
+  "replicates": 3,
+  "scene": "32K Two-Layer Shear",
+  "hash_stride": 2,
+  "arms": {
+    "baseline": {
+      "shader_sha256": "65d50ff208c073b75ef8d03d7110a913142507531f41a9dead3a78ab1b926ac3",
+      "driver_sha256": "5f77ca1e8ae89f1d4a02b127c441e5a0c4755ff1b38dbb40d04c1d8f5c90512c",
+      "oracle_sha256": "4e9b91196b66baadac45af58816ee5bf4b28e2e29b1ae8fa5e9d438e962983ea",
+      "scenes_sha256": "0fa7526dde6c4d923256d919c1fee16acdf031a8bd6a64992ebd29a730f19494"
+    },
+    "offhash-two": {
+      "shader_sha256": "b0316e2adcb5ce65c3c1553d16f9fed6c4f48b3831dd0f582d13b600ce6b185d",
+      "driver_sha256": "5f77ca1e8ae89f1d4a02b127c441e5a0c4755ff1b38dbb40d04c1d8f5c90512c",
+      "oracle_sha256": "4e9b91196b66baadac45af58816ee5bf4b28e2e29b1ae8fa5e9d438e962983ea",
+      "scenes_sha256": "0fa7526dde6c4d923256d919c1fee16acdf031a8bd6a64992ebd29a730f19494"
+    }
+  }
+}

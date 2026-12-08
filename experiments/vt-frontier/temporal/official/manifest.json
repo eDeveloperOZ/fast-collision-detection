@@ -1,0 +1,88 @@
+{
+  "base": "831696c6dd470eb69295e724fd0ea81779831c4a",
+  "screened_scenes": [
+    "32K Single-Layer Fold",
+    "32K Two-Layer Shear",
+    "10K Unstructured Fold",
+    "Coarse-on-Fine Contact"
+  ],
+  "suite_v3_additions": [
+    "10K Unstructured Fold",
+    "12K Irregular Sleeve",
+    "Coarse-on-Fine Contact"
+  ],
+  "machine": "Apple M1",
+  "macOS": "27.2.1",
+  "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.2.0",
+  "order": [
+    "baseline",
+    "offhash-two",
+    "offhash-two",
+    "baseline"
+  ],
+  "patch_sha256": "90806dce5c416baf16e2835e0cb14eb79060a2b659ebc352e20d2f836e5ba528",
+  "arms": {
+    "baseline": {
+      "bench_sources": {
+        "scripts/score.sh": "4b8fce3a5a298332575cc6c957d3469359dca6fed6ddf736a26930a5c5482d69",
+        "Sources/fcd-bench/main.swift": "313ac4412fdd17276115592b375e2c77594982d3470c67757318e0a31178341e",
+        "Sources/fcd-bench/Oracle.swift": "4e9b91196b66baadac45af58816ee5bf4b28e2e29b1ae8fa5e9d438e962983ea",
+        "cuda/bench/main.cpp": "6409ee5cb4e70ba88b1ee7d4cb587da48ba497269806349bd9b89f8d9288b494",
+        "cuda/bench/oracle.hpp": "fc13c0e09e655719c3ba01f63530e920ac9dfb266ae04b25268a933b31fed288"
+      },
+      "shader": "65d50ff208c073b75ef8d03d7110a913142507531f41a9dead3a78ab1b926ac3",
+      "cuda": "e2be6cea152770f8cdbb5dff002c88478ec622eb7d61886597e30e2db79f16d8",
+      "executable": "7f43c8914467e8ed2957c14437045424e4113ab09803fb74541ea345d81d3f6b"
+    },
+    "offhash-two": {
+      "bench_sources": {
+        "scripts/score.sh": "4b8fce3a5a298332575cc6c957d3469359dca6fed6ddf736a26930a5c5482d69",
+        "Sources/fcd-bench/main.swift": "313ac4412fdd17276115592b375e2c77594982d3470c67757318e0a31178341e",
+        "Sources/fcd-bench/Oracle.swift": "4e9b91196b66baadac45af58816ee5bf4b28e2e29b1ae8fa5e9d438e962983ea",
+        "cuda/bench/main.cpp": "6409ee5cb4e70ba88b1ee7d4cb587da48ba497269806349bd9b89f8d9288b494",
+        "cuda/bench/oracle.hpp": "fc13c0e09e655719c3ba01f63530e920ac9dfb266ae04b25268a933b31fed288"
+      },
+      "shader": "b0316e2adcb5ce65c3c1553d16f9fed6c4f48b3831dd0f582d13b600ce6b185d",
+      "cuda": "856ce2ac781d2c50263226388973079182e80f5368ebfb2f230fd3a5a0c6bd25",
+      "executable": "7eedbf3ad8b54a3098fcb0d067cfa99b4576d00420812f49bdd9a756ff5c5b91"
+    }
+  },
+  "runs": {
+    "1-baseline": {
+      "device": "Apple M1",
+      "started_utc": "2026-12-08T18:47:58.544357+00:00",
+      "completed_utc": "2026-12-08T18:49:06.958144+00:00",
+      "exit_code": 0
+    },
+    "2-offhash-two": {
+      "device": "Apple M1",
+      "started_utc": "2026-12-08T18:49:06.958627+00:00",
+      "completed_utc": "2026-12-08T18:50:14.887699+00:00",
+      "exit_code": 0
+    },
+    "3-offhash-two": {
+      "device": "Apple M1",
+      "started_utc": "2026-12-08T18:50:14.888081+00:00",
+      "completed_utc": "2026-12-08T18:50:56.185705+00:00",
+      "exit_code": 0
+    },
+    "4-baseline": {
+      "device": "Apple M1",
+      "started_utc": "2026-12-08T18:50:56.186141+00:00",
+      "completed_utc": "2026-12-08T18:51:44.532923+00:00",
+      "exit_code": 0
+    }
+  },
+  "measured_driver_sha256": "7ec445fcd49c61bf989f6f090fde06c1b13ebbd1dd6e54e1f5e8f3cce7dc161a",
+  "published_driver_sha256": "479450edc63bb3a90311603dfff75325d3ccbd4fcde7327e83cf8afe05c0d149",
+  "record_sha256": {
+    "1-baseline.json": "f031f311ce1aef006f5ad21550b1b6986b50c936119742a56cb9c91be6fd3c6b",
+    "1-baseline.md": "517be75976185666b9437779002aafb3469bb538d7dc9b54652b55fdbf64603d",
+    "2-offhash-two.json": "9961019c05ffdc79914e6319bba621390a2b2675e6a80425d6ac5464f40e45fc",
+    "2-offhash-two.md": "97870448111b976e9e414c4c64f1d83f99e664250fc042ff066fbb9cc0903c3a",
+    "3-offhash-two.json": "216bab9aeebb8d3761ba0490831011650afaabde72c6df02c06e920289410898",
+    "3-offhash-two.md": "7fafdb0dbb4b87f2c1e3012f9134a4e1ff4f027ce54c9c134b63a98de9a180eb",
+    "4-baseline.json": "9a94eb413819a772bf34c4e276364e80b14355789da0b6a1cde44c0feaff318f",
+    "4-baseline.md": "a79271a5882493560877cedcc8415d77d90edb5dbdc04fbfaa4966d553bfeb5e"
+  }
+}

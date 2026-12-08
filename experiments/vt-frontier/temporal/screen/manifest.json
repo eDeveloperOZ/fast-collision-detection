@@ -1,0 +1,73 @@
+{
+  "base": "831696c6dd470eb69295e724fd0ea81779831c4a",
+  "machine": "Apple M1",
+  "macOS": "27.2.1",
+  "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.2.0",
+  "hash_stride": 2,
+  "timing_passes": 3,
+  "scenes": [
+    "32K Single-Layer Fold",
+    "32K Two-Layer Shear",
+    "10K Unstructured Fold",
+    "Coarse-on-Fine Contact"
+  ],
+  "arm_labels": {
+    "A": "baseline",
+    "B": "reuse-duplicate",
+    "C": "offhash-two",
+    "D": "offhash-two-neighbors"
+  },
+  "round_order": [
+    "ABDC",
+    "CDBA"
+  ],
+  "arms": {
+    "baseline": {
+      "shader_sha256": "65d50ff208c073b75ef8d03d7110a913142507531f41a9dead3a78ab1b926ac3",
+      "binary_sha256": "5efa345a50cdc77e3d0e8f535aa44844cdbfc5bf03a4d49e9f04fdfc84cd98e0",
+      "oracle_sha256": "4e9b91196b66baadac45af58816ee5bf4b28e2e29b1ae8fa5e9d438e962983ea",
+      "scenes_sha256": "0fa7526dde6c4d923256d919c1fee16acdf031a8bd6a64992ebd29a730f19494",
+      "harness_sha256": "b239e8339c06214c469358abb13c50c4e933ad204776b6300b16dd6fb38c272c"
+    },
+    "reuse-duplicate": {
+      "patch_sha256": "c464eeae5206bdb0ace38679c1b4952470b7ba896d18a3b4aa1080f69e27f93c",
+      "shader_sha256": "53dc62355d973a9ecf33a30bd2a192bfa1f4b869d44782e801318f4e294161b4",
+      "binary_sha256": "97f671b700857c8a0b121855f20955bb5e387be94f5919c6039bc9670e8be689",
+      "oracle_sha256": "4e9b91196b66baadac45af58816ee5bf4b28e2e29b1ae8fa5e9d438e962983ea",
+      "scenes_sha256": "0fa7526dde6c4d923256d919c1fee16acdf031a8bd6a64992ebd29a730f19494",
+      "harness_sha256": "b239e8339c06214c469358abb13c50c4e933ad204776b6300b16dd6fb38c272c"
+    },
+    "offhash-two": {
+      "patch_sha256": "90806dce5c416baf16e2835e0cb14eb79060a2b659ebc352e20d2f836e5ba528",
+      "shader_sha256": "b0316e2adcb5ce65c3c1553d16f9fed6c4f48b3831dd0f582d13b600ce6b185d",
+      "binary_sha256": "bc2efadd24b71d2457f88208ee3994ca306113f046bd2849870a80cc883e90d0",
+      "oracle_sha256": "4e9b91196b66baadac45af58816ee5bf4b28e2e29b1ae8fa5e9d438e962983ea",
+      "scenes_sha256": "0fa7526dde6c4d923256d919c1fee16acdf031a8bd6a64992ebd29a730f19494",
+      "harness_sha256": "b239e8339c06214c469358abb13c50c4e933ad204776b6300b16dd6fb38c272c"
+    },
+    "offhash-two-neighbors": {
+      "patch_sha256": "25f4a982d2818f2b1edb7440c2c457b813b9e077f247967739efcb38df0d15cb",
+      "shader_sha256": "31a6ec7c86bbbe71b9e76b77b8735c7208a2a9dc718175d98b1abd72468fd55d",
+      "binary_sha256": "11fab3206aaa70a4fefadcc51e0ba52934abab903d63909ef9fe3ebec49b9de3",
+      "oracle_sha256": "4e9b91196b66baadac45af58816ee5bf4b28e2e29b1ae8fa5e9d438e962983ea",
+      "scenes_sha256": "0fa7526dde6c4d923256d919c1fee16acdf031a8bd6a64992ebd29a730f19494",
+      "harness_sha256": "b239e8339c06214c469358abb13c50c4e933ad204776b6300b16dd6fb38c272c"
+    }
+  },
+  "measured_driver_sha256": "ec0177dd7ce919f6a5c120ad3b9d8d3e1f1913de87df2124844f5f7cf19fa049",
+  "published_driver_sha256": "d64972b126ab6c39a02ef8280e8462531c4d5d34270f499fb4550ea254a13378",
+  "record_sha256": {
+    "warm-baseline.json": "689f0011540f9bb14b687224759a812b1ef2a47e5c828cd08b2388596447a916",
+    "warm-reuse-duplicate.json": "7efd958fc05ff7e71f4b6baed07383ae815725741f69deb32d140fae2f167dc1",
+    "warm-offhash-two.json": "eb46637ec16bd4b0f0397d57a56eea923b4c01657ff83d8d6376a2c207399e13",
+    "warm-offhash-two-neighbors.json": "fd9f016e55ef60830bcd8fc41fb63cd2a479816051f24467defe76c018ad4007",
+    "round-1-baseline.json": "f8c91f5fbf6104cc1266b361ecd55e6b940627745d006e2aaaafbc4709948773",
+    "round-1-reuse-duplicate.json": "97152e4c7e4b0e6086edddd819975a05c79eb0d0cd24b3a8aa53796aad6a21a7",
+    "round-1-offhash-two.json": "14dc1d3d3b9e8937f87d23eb97e6799750737aa018c801245af5906bc5e80b94",
+    "round-1-offhash-two-neighbors.json": "ebd27d04741f25b2fada490c7f5b28623fc381d174bf1df53902774ec15a0462",
+    "round-2-baseline.json": "f5135b70ea509a0bc1621a3bb77ef451f392d13092268c603c2ca853bb42281e",
+    "round-2-reuse-duplicate.json": "d37d997d609556c9bbacbeb7738f651d80e52896931f717276ab7f4048acc486",
+    "round-2-offhash-two.json": "6d38901231303f05c2567d3794a4f6b62a12f05f10ab0f4f5733f1acfe22efdf",
+    "round-2-offhash-two-neighbors.json": "ea91dd983052410dcf6d41bb7926987a72a37c75e1c727e0d68f6dbff74f1974"
+  }
+}

@@ -1,0 +1,43 @@
+diff --git a/Sources/FastCollision/Resources/StKnn.metal b/Sources/FastCollision/Resources/StKnn.metal
+--- a/Sources/FastCollision/Resources/StKnn.metal
++++ b/Sources/FastCollision/Resources/StKnn.metal
+@@ -388,10 +388,15 @@
+                 evalFaceCand(v, p, ring6, rev.w, pos, faces, bestId, bestD2, bestLocal, worstIdx, worstD2);
+             }
+ 
+-            // 2) Pull one temporal seed from each one-ring vertex neighbor.
++            // 2) Spend one proposal per neighbor. If its first face is already in our
++            // live Top-4, use that proposal to inspect its second face.
+             for (uint k = 0u; k < 6u; k++) {
+                 if (nbr0[k] != INVALID_ID) {
+-                    evalFaceCand(v, p, ring6, nbr0[k], pos, faces, bestId, bestD2, bestLocal, worstIdx, worstD2);
++                    uint seed = nbr0[k];
++                    if (alreadyInTopK(seed, bestId)) {
++                        seed = vtCandIn[ring6[k] * CAND_STRIDE + 1u];
++                    }
++                    evalFaceCand(v, p, ring6, seed, pos, faces, bestId, bestD2, bestLocal, worstIdx, worstD2);
+                 }
+             }
+ 
+diff --git a/cuda/src/st_knn.cu b/cuda/src/st_knn.cu
+--- a/cuda/src/st_knn.cu
++++ b/cuda/src/st_knn.cu
+@@ -317,11 +317,16 @@
+                 evalFaceCand(v, p, ring6, rev.w, pos, faces, bestId, bestD2, bestLocal, worstIdx, worstD2);
+             }
+ 
+-            // 2) Pull one temporal seed from each one-ring vertex neighbor.
++            // 2) Spend one proposal per neighbor. If its first face is already in our
++            // live Top-4, use that proposal to inspect its second face.
+             #pragma unroll
+             for (uint32_t k = 0u; k < 6u; ++k) {
+                 if (nbr0[k] != INVALID_ID) {
+-                    evalFaceCand(v, p, ring6, nbr0[k], pos, faces, bestId, bestD2, bestLocal, worstIdx, worstD2);
++                    uint32_t seed = nbr0[k];
++                    if (alreadyInTopK(seed, bestId)) {
++                        seed = __ldg(vtCandIn + ring6[k] * CAND_STRIDE + 1u);
++                    }
++                    evalFaceCand(v, p, ring6, seed, pos, faces, bestId, bestD2, bestLocal, worstIdx, worstD2);
+                 }
+             }
+ 

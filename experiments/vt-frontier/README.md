@@ -4,6 +4,10 @@ These experiments measure whether changing how ST-kNN refines vertex–triangle 
 
 [Full four-arm medians and ranges](post31-summary.md) · [All 64 measured scene records](post31.csv.gz) · [Source and build digests](post31-manifest.json)
 
+## Temporal revision of PR 32
+
+The revised kernels preserve full spatial refinement and add a second temporal VT pull only when the spatial hash is skipped. [Temporal screen, independent confirmation, stock Suite v3 and reproduction](temporal/README.md). The spatial experiments below correspond to commit `32291fb`.
+
 ## Reproduce the four-arm comparison
 
 Use a Metal-capable Mac, macOS 14 or later, Swift 5.10 or later, Git, and Python 3.9 or later. Run these commands from the directory containing this README. Set `FCD_REPO` to a local FastCollision checkout containing the pinned commits. Each run requires a new output directory.

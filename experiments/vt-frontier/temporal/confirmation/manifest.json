@@ -1,0 +1,56 @@
+{
+  "base": "831696c6dd470eb69295e724fd0ea81779831c4a",
+  "machine": "Apple M1",
+  "macOS": "27.2.1",
+  "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.2.0",
+  "hash_stride": 2,
+  "timing_passes": 3,
+  "scenes": [
+    "32K Single-Layer Fold",
+    "32K Two-Layer Shear",
+    "10K Unstructured Fold",
+    "Coarse-on-Fine Contact"
+  ],
+  "arm_labels": {
+    "A": "baseline",
+    "B": "offhash-two"
+  },
+  "round_order": [
+    "AB",
+    "BA",
+    "BA",
+    "AB"
+  ],
+  "arms": {
+    "baseline": {
+      "shader_sha256": "65d50ff208c073b75ef8d03d7110a913142507531f41a9dead3a78ab1b926ac3",
+      "binary_sha256": "5efa345a50cdc77e3d0e8f535aa44844cdbfc5bf03a4d49e9f04fdfc84cd98e0",
+      "oracle_sha256": "4e9b91196b66baadac45af58816ee5bf4b28e2e29b1ae8fa5e9d438e962983ea",
+      "scenes_sha256": "0fa7526dde6c4d923256d919c1fee16acdf031a8bd6a64992ebd29a730f19494",
+      "harness_sha256": "b239e8339c06214c469358abb13c50c4e933ad204776b6300b16dd6fb38c272c"
+    },
+    "offhash-two": {
+      "patch_sha256": "90806dce5c416baf16e2835e0cb14eb79060a2b659ebc352e20d2f836e5ba528",
+      "shader_sha256": "b0316e2adcb5ce65c3c1553d16f9fed6c4f48b3831dd0f582d13b600ce6b185d",
+      "binary_sha256": "bc2efadd24b71d2457f88208ee3994ca306113f046bd2849870a80cc883e90d0",
+      "oracle_sha256": "4e9b91196b66baadac45af58816ee5bf4b28e2e29b1ae8fa5e9d438e962983ea",
+      "scenes_sha256": "0fa7526dde6c4d923256d919c1fee16acdf031a8bd6a64992ebd29a730f19494",
+      "harness_sha256": "b239e8339c06214c469358abb13c50c4e933ad204776b6300b16dd6fb38c272c"
+    }
+  },
+  "screen_manifest_sha256": "0e7ed6e8a2a0af27e219ee479904163375733f28e101396f752dae791d36a660",
+  "measured_driver_sha256": "47f55adb750342bb96d5fd0d7c8c201829f6aee3cc336a41bfddd06510524b95",
+  "published_driver_sha256": "c9a0f0c5e50fdb6587600322be6552851283095c54441a028a715b8d695e9298",
+  "record_sha256": {
+    "warm-baseline.json": "717c3ccf07b265621c49b3c324158eee6aa87503f7dbd74a09c6fa39e6ef968a",
+    "warm-offhash-two.json": "2c4f0047259d8b6605ea8ecacbc0a98be055a5b9fa86b7f3ed3f1744103c2141",
+    "round-1-baseline.json": "54472f5d77684ed27c564449afc3b843ec22f114095530c6483a20619adfcb1a",
+    "round-1-offhash-two.json": "2ea14f63734813b1f540aad77bec3f40a4d7b3e286a2aa87e483c17a2cee2cfd",
+    "round-2-baseline.json": "db96b72877c5a72b5d5119196e28b8d15d66dce6e2be9d4f337cf87def74cc3f",
+    "round-2-offhash-two.json": "cd5dfc21cebfd2c822e7e104811e4beaf240e2290b681b32192037c7cec813ab",
+    "round-3-baseline.json": "4e84895b77d1a05bfcdd059322bbe618e9f14a634731a3d94c93078e845f2803",
+    "round-3-offhash-two.json": "a4081f2d046c9b7ed91702f63f021dc38084af34fc4b298b78b9107c38d16a1a",
+    "round-4-baseline.json": "a431212dd2094b273d5f54db636b960bfaaa1792f26964c6a94e0d94c8f405ed",
+    "round-4-offhash-two.json": "d72b6d7a975852ac004789a7be8de5b98868556a88c5060dfbf9c7bca0ae0852"
+  }
+}

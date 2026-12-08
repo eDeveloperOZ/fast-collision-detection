@@ -1,0 +1,39 @@
+diff --git a/Sources/FastCollision/Resources/StKnn.metal b/Sources/FastCollision/Resources/StKnn.metal
+--- a/Sources/FastCollision/Resources/StKnn.metal
++++ b/Sources/FastCollision/Resources/StKnn.metal
+@@ -388,10 +388,14 @@
+                 evalFaceCand(v, p, ring6, rev.w, pos, faces, bestId, bestD2, bestLocal, worstIdx, worstD2);
+             }
+ 
+-            // 2) Pull one temporal seed from each one-ring vertex neighbor.
++            // Supplement temporal propagation when no spatial hash is queried.
+             for (uint k = 0u; k < 6u; k++) {
+                 if (nbr0[k] != INVALID_ID) {
+                     evalFaceCand(v, p, ring6, nbr0[k], pos, faces, bestId, bestD2, bestLocal, worstIdx, worstD2);
++                    if (effDoHash == 0u) {
++                        const uint second = vtCandIn[ring6[k] * CAND_STRIDE + 1u];
++                        evalFaceCand(v, p, ring6, second, pos, faces, bestId, bestD2, bestLocal, worstIdx, worstD2);
++                    }
+                 }
+             }
+ 
+diff --git a/cuda/src/st_knn.cu b/cuda/src/st_knn.cu
+--- a/cuda/src/st_knn.cu
++++ b/cuda/src/st_knn.cu
+@@ -317,11 +317,15 @@
+                 evalFaceCand(v, p, ring6, rev.w, pos, faces, bestId, bestD2, bestLocal, worstIdx, worstD2);
+             }
+ 
+-            // 2) Pull one temporal seed from each one-ring vertex neighbor.
++            // Supplement temporal propagation when no spatial hash is queried.
+             #pragma unroll
+             for (uint32_t k = 0u; k < 6u; ++k) {
+                 if (nbr0[k] != INVALID_ID) {
+                     evalFaceCand(v, p, ring6, nbr0[k], pos, faces, bestId, bestD2, bestLocal, worstIdx, worstD2);
++                    if (effDoHash == 0u) {
++                        const uint32_t second = __ldg(vtCandIn + ring6[k] * CAND_STRIDE + 1u);
++                        evalFaceCand(v, p, ring6, second, pos, faces, bestId, bestD2, bestLocal, worstIdx, worstD2);
++                    }
+                 }
+             }
+ 

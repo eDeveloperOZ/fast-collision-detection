@@ -1,0 +1,14 @@
+CUDA kernel body host compilation
+Base commit cd62d736f5518a1cd57d53a6ecc8ad3694ea9a1f
+Patch pr32-on-main.patch (SHA-256 86b48cdddbe89b9a18a63133b820d0251c35933c05c5fe81c63e5ba55ccd0ab2)
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Compiler input is the source prefix before launchStKnn plus its closing namespace, using emu/shim and SHIM_EXTENSION from pr/frontier-controls/check_cuda_host.py.
+clang++ -std=c++17 -O2 -Wall -Wextra -Wno-unknown-pragmas -I <research>/emu/shim -I cuda/src -include shim_extension.hpp -c kernels.cpp -o kernels.o
+nm -g kernels.o (require both global text symbols)
+
+main cuda/src/st_knn.cu SHA-256 acd9a0208ebddc1dd2c47c1c39c4568f1d49aed44dbdb1d9b2086e6c86b9fede
+PASS: compiled host object with global text symbols st_prop_vt_kernel and st_prop_ee_kernel.
+pr32 cuda/src/st_knn.cu SHA-256 29009c798aa185a1b30b88f61c6794c797ee3efe8555f0857a556c055bffce90
+PASS: compiled host object with global text symbols st_prop_vt_kernel and st_prop_ee_kernel.
+
+Scope: host C++ check only. Native CUDA compilation, device execution, and NVIDIA timing were not exercised.

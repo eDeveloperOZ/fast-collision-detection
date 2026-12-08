@@ -1,0 +1,40 @@
+{
+  "base": "cd62d736f5518a1cd57d53a6ecc8ad3694ea9a1f",
+  "pr_head": "96e6981c6ac87d4a863e79bb042d3997185d2e73",
+  "merge_base": "831696c6dd470eb69295e724fd0ea81779831c4a",
+  "machine": "Apple M1",
+  "macOS": "27.2.1",
+  "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.2.0",
+  "order": [
+    "AB",
+    "BA",
+    "BA",
+    "AB",
+    "AB",
+    "BA"
+  ],
+  "arms": {
+    "main": {
+      "shader_sha256": "3f001504594a8e4da66035cd98ee9405604071e7d7cc88a9d2d4e435efe4364e",
+      "binary_sha256": "043b9bb2e4ca3a6a2ee4236005b5b7e3ae16bf2fab999d71e56c006bd8f354e4",
+      "oracle_sha256": "4e9b91196b66baadac45af58816ee5bf4b28e2e29b1ae8fa5e9d438e962983ea",
+      "stock_scenes_sha256": "0fa7526dde6c4d923256d919c1fee16acdf031a8bd6a64992ebd29a730f19494"
+    },
+    "pr32": {
+      "shader_sha256": "9444f87520e748e29cfbeba68fbad159e5ce4a8ec79943c134257b4d8b701c28",
+      "binary_sha256": "972480d4bcd32d08db34c32291acaa77b8f8b8b43fad188b088de23f9e587893",
+      "oracle_sha256": "4e9b91196b66baadac45af58816ee5bf4b28e2e29b1ae8fa5e9d438e962983ea",
+      "stock_scenes_sha256": "0fa7526dde6c4d923256d919c1fee16acdf031a8bd6a64992ebd29a730f19494"
+    }
+  },
+  "scene": "U3_32K_4Layer_Pleats",
+  "hash_stride": 2,
+  "timing_passes": 3,
+  "files": {
+    "ExtraScenes.swift": "df202564f0a7d02da2e85a1989c273716bf2ecaf9ed4e54e1e9c7fdc65394079",
+    "main.swift": "8b86217f204bdf956268747beaa990ab2094d5dcf37208700a744419ec6b8a0d",
+    "fcd_ab_strat_main.swift": "226737b8b82834516c311146312a1cc9daa66b2672d92f44a6bdb2ad5f294294",
+    "pr32-on-main.patch": "86b48cdddbe89b9a18a63133b820d0251c35933c05c5fe81c63e5ba55ccd0ab2",
+    "run_u3.py": "0b10f25c36ee605c1ab2679c74f74b2cc8f61a9bc7b35f7f4661f8b7b5590435"
+  }
+}

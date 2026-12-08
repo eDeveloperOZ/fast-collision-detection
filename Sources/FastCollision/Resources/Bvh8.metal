@@ -681,18 +681,23 @@ struct Bvh4BothUpperParams {
     uint faceTgCount;
 };
 
+constant float BVH8_HALF_MAX = 65504.0f;
+constant float BVH8_EMPTY_BOUND = 3.402823466e+38f;
+
 inline half4 bvh4RoundDownHalf4(float4 v) {
-    half4 h = half4(v);
+    float4 vc = clamp(v, float4(-BVH8_HALF_MAX), float4(BVH8_HALF_MAX));
+    half4 h = half4(vc);
     float4 fv = float4(h);
-    float4 adj = v - max(abs(v) * 1.0e-3f, float4(6.2e-5f));
-    return select(h, half4(adj), fv > v);
+    float4 adj = max(vc - max(abs(vc) * 1.0e-3f, float4(6.2e-5f)), float4(-BVH8_HALF_MAX));
+    return select(h, half4(adj), fv > vc);
 }
 
 inline half4 bvh4RoundUpHalf4(float4 v) {
-    half4 h = half4(v);
+    float4 vc = clamp(v, float4(-BVH8_HALF_MAX), float4(BVH8_HALF_MAX));
+    half4 h = half4(vc);
     float4 fv = float4(h);
-    float4 adj = v + max(abs(v) * 1.0e-3f, float4(6.2e-5f));
-    return select(h, half4(adj), fv < v);
+    float4 adj = min(vc + max(abs(vc) * 1.0e-3f, float4(6.2e-5f)), float4(BVH8_HALF_MAX));
+    return select(h, half4(adj), fv < vc);
 }
 
 inline float bvhTriDistSqBounded(float3 a, float3 b, float3 c, float3 p, float r2) {
@@ -704,7 +709,7 @@ inline float bvhTriDistSqBounded(float3 a, float3 b, float3 c, float3 p, float r
     float3 n = cross(ab, ac);
     float dPlane = dot(ap, n);
     float nn = dot(n, n);
-    if (dPlane * dPlane > r2 * nn) return 1.0e20f;
+    if (dPlane * dPlane > r2 * nn) return r2;
 
     float d1 = dot(ab, ap), d2 = dot(ac, ap);
     if (d1 <= 0.0f && d2 <= 0.0f) return dot(ap, ap);
@@ -758,17 +763,19 @@ inline float bvhEdgeDistSqFast(float3 p1, float3 d1, float a, float invA, float3
 }
 
 inline half3 bvh4RoundDownHalf3(float3 v) {
-    half3 h = half3(v);
+    float3 vc = clamp(v, float3(-BVH8_HALF_MAX), float3(BVH8_HALF_MAX));
+    half3 h = half3(vc);
     float3 fv = float3(h);
-    float3 adj = v - max(abs(v) * 1.0e-3f, float3(6.2e-5f));
-    return select(h, half3(adj), fv > v);
+    float3 adj = max(vc - max(abs(vc) * 1.0e-3f, float3(6.2e-5f)), float3(-BVH8_HALF_MAX));
+    return select(h, half3(adj), fv > vc);
 }
 
 inline half3 bvh4RoundUpHalf3(float3 v) {
-    half3 h = half3(v);
+    float3 vc = clamp(v, float3(-BVH8_HALF_MAX), float3(BVH8_HALF_MAX));
+    half3 h = half3(vc);
     float3 fv = float3(h);
-    float3 adj = v + max(abs(v) * 1.0e-3f, float3(6.2e-5f));
-    return select(h, half3(adj), fv < v);
+    float3 adj = min(vc + max(abs(vc) * 1.0e-3f, float3(6.2e-5f)), float3(BVH8_HALF_MAX));
+    return select(h, half3(adj), fv < vc);
 }
 
 // Nearest candidates kept per query. The engine sets it at compile time:
@@ -950,7 +957,7 @@ kernel void bvh8_refit_both_bottom(
     device BvhBounds* scratchOut = isFace ? faceScratchOut : edgeScratchOut;
 
     uint idx = localTg * 512u + lid;
-    float3 lo(100.0f), hi(-100.0f);
+    float3 lo(BVH8_EMPTY_BOUND), hi(-BVH8_EMPTY_BOUND);
     if (idx < u.primCount) {
         if (isFace) {
             uint4 fv = faceVertsOrdered[idx];
@@ -988,7 +995,7 @@ kernel void bvh8_refit_both_bottom(
 
     if (lid < 64u) {
         uint n0 = localTg * 64u + lid;
-        float3 uLo(100.0f), uHi(-100.0f);
+        float3 uLo(BVH8_EMPTY_BOUND), uHi(-BVH8_EMPTY_BOUND);
         if (n0 < u.levelCount[0]) {
             uint node = u.levelOffset[0] + n0;
             bvh8PackNodeP(nodes[node], nullptr, sLo, sHi, lid * 8u, uLo, uHi);
@@ -1000,7 +1007,7 @@ kernel void bvh8_refit_both_bottom(
 
     if (u.numLevels > 1u && lid < 8u) {
         uint n1 = localTg * 8u + lid;
-        float3 uLo(100.0f), uHi(-100.0f);
+        float3 uLo(BVH8_EMPTY_BOUND), uHi(-BVH8_EMPTY_BOUND);
         if (n1 < u.levelCount[1]) {
             uint node = u.levelOffset[1] + n1;
             bvh8PackNodeP(nodes[node], wide + (node - u.levelCount[0]), l0Lo, l0Hi, lid * 8u, uLo, uHi);
@@ -1052,7 +1059,7 @@ kernel void bvh8_refit_both_upper(
     threadgroup packed_float3 l1Hi[8];
 
     uint idx = localTg * 512u + lid;
-    float3 lo(100.0f), hi(-100.0f);
+    float3 lo(BVH8_EMPTY_BOUND), hi(-BVH8_EMPTY_BOUND);
     if (idx < inCount) {
         BvhBounds b = scratchIn[idx];
         lo = float3(b.lo);
@@ -1065,7 +1072,7 @@ kernel void bvh8_refit_both_upper(
     uint lvl0 = up.startLevel;
     if (lvl0 < u.numLevels && lid < 64u) {
         uint n0 = localTg * 64u + lid;
-        float3 uLo(100.0f), uHi(-100.0f);
+        float3 uLo(BVH8_EMPTY_BOUND), uHi(-BVH8_EMPTY_BOUND);
         if (n0 < u.levelCount[lvl0]) {
             uint node = u.levelOffset[lvl0] + n0;
             bvh8PackNodeP(nodes[node], wide + (node - u.levelCount[0]), sLo, sHi, lid * 8u, uLo, uHi);
@@ -1078,7 +1085,7 @@ kernel void bvh8_refit_both_upper(
     uint lvl1 = lvl0 + 1u;
     if (lvl1 < u.numLevels && lid < 8u) {
         uint n1 = localTg * 8u + lid;
-        float3 uLo(100.0f), uHi(-100.0f);
+        float3 uLo(BVH8_EMPTY_BOUND), uHi(-BVH8_EMPTY_BOUND);
         if (n1 < u.levelCount[lvl1]) {
             uint node = u.levelOffset[lvl1] + n1;
             bvh8PackNodeP(nodes[node], wide + (node - u.levelCount[0]), l0Lo, l0Hi, lid * 8u, uLo, uHi);
@@ -1193,7 +1200,7 @@ inline void bvh8QueryBoth(
         float r2 = faceU.queryRadiusSq;
         half3 loH = bvh4RoundDownHalf3(p);
         half3 hiH = bvh4RoundUpHalf3(p);
-        half r2H = half(r2 * 1.005f + 1.0e-6f);
+        half r2H = half(min(r2 * 1.005f + 1.0e-6f, BVH8_HALF_MAX));
 
         Bvh8WideQuery wideQuery = bvh8WideQuery(p, p, faceU.queryRadius);
         uint curLvl = faceU.numLevels - 1u;
@@ -1201,18 +1208,20 @@ inline void bvh8QueryBoth(
         bool hasNode = active;
 
         while (hasNode) {
-            Bvh8Node nd = faceNodes[faceU.levelOffset[curLvl] + curIdx];
-            half4 gx0 = max(max(nd.minX0 - hiH.x, loH.x - nd.maxX0), half4(0.0h));
-            half4 gy0 = max(max(nd.minY0 - hiH.y, loH.y - nd.maxY0), half4(0.0h));
-            half4 gz0 = max(max(nd.minZ0 - hiH.z, loH.z - nd.maxZ0), half4(0.0h));
-            half4 d20 = fma(gx0, gx0, fma(gy0, gy0, gz0 * gz0));
+            uint mask = 0xFFu;
+            if (!filterWide || r2 <= 60000.0f) {
+                Bvh8Node nd = faceNodes[faceU.levelOffset[curLvl] + curIdx];
+                half4 gx0 = max(max(nd.minX0 - hiH.x, loH.x - nd.maxX0), half4(0.0h));
+                half4 gy0 = max(max(nd.minY0 - hiH.y, loH.y - nd.maxY0), half4(0.0h));
+                half4 gz0 = max(max(nd.minZ0 - hiH.z, loH.z - nd.maxZ0), half4(0.0h));
+                half4 d20 = fma(gx0, gx0, fma(gy0, gy0, gz0 * gz0));
 
-            half4 gx1 = max(max(nd.minX1 - hiH.x, loH.x - nd.maxX1), half4(0.0h));
-            half4 gy1 = max(max(nd.minY1 - hiH.y, loH.y - nd.maxY1), half4(0.0h));
-            half4 gz1 = max(max(nd.minZ1 - hiH.z, loH.z - nd.maxZ1), half4(0.0h));
-            half4 d21 = fma(gx1, gx1, fma(gy1, gy1, gz1 * gz1));
+                half4 gx1 = max(max(nd.minX1 - hiH.x, loH.x - nd.maxX1), half4(0.0h));
+                half4 gy1 = max(max(nd.minY1 - hiH.y, loH.y - nd.maxY1), half4(0.0h));
+                half4 gz1 = max(max(nd.minZ1 - hiH.z, loH.z - nd.maxZ1), half4(0.0h));
+                half4 d21 = fma(gx1, gx1, fma(gy1, gy1, gz1 * gz1));
 
-            uint mask = (uint(d20.x <= r2H)
+                mask = (uint(d20.x <= r2H)
                       | (uint(d20.y <= r2H) << 1u)
                       | (uint(d20.z <= r2H) << 2u)
                       | (uint(d20.w <= r2H) << 3u)
@@ -1220,9 +1229,14 @@ inline void bvh8QueryBoth(
                       | (uint(d21.y <= r2H) << 5u)
                       | (uint(d21.z <= r2H) << 6u)
                       | (uint(d21.w <= r2H) << 7u));
+            }
 
             if (curLvl == 0u) {
                 uint pBase = curIdx << 3u;
+                if (pBase + 8u > faceU.primCount) {
+                    uint validCnt = (pBase < faceU.primCount) ? (faceU.primCount - pBase) : 0u;
+                    mask &= (1u << validCnt) - 1u;
+                }
                 if (mask != 0u) {
                     bool adjLoaded = false;
                     uint4 adj0 = uint4(0xFFFFFFFFu), adj1 = uint4(0xFFFFFFFFu);
@@ -1249,14 +1263,14 @@ inline void bvh8QueryBoth(
                                 if (topCnt == TOP_K) {
                                     worstIdx = bvh8WorstIdx(topD2);
                                     r2 = topD2[worstIdx];
-                                    r2H = half(r2 * 1.005f + 1.0e-6f);
+                                    r2H = half(min(r2 * 1.005f + 1.0e-6f, BVH8_HALF_MAX));
                                 }
                             } else {
                                 topId[worstIdx] = fv.w;
                                 topD2[worstIdx] = d2;
                                 worstIdx = bvh8WorstIdx(topD2);
                                 r2 = topD2[worstIdx];
-                                r2H = half(r2 * 1.005f + 1.0e-6f);
+                                r2H = half(min(r2 * 1.005f + 1.0e-6f, BVH8_HALF_MAX));
                             }
                         }
                     }
@@ -1269,11 +1283,16 @@ inline void bvh8QueryBoth(
                     hasNode = false;
                 }
             } else {
+                uint cBase = curIdx << 3u;
+                uint childCount = faceU.levelCount[curLvl - 1u];
+                if (cBase + 8u > childCount) {
+                    uint validCnt = (cBase < childCount) ? (childCount - cBase) : 0u;
+                    mask &= (1u << validCnt) - 1u;
+                }
                 uint original = mask;
                 if (filterWide) mask = bvh8FilterChildren(mask, wideQuery, faceNodes, faceU, curLvl, curIdx);
                 if (mask != 0u) {
                     uint nextLvl = curLvl - 1u;
-                    uint cBase = curIdx << 3u;
                     uint firstC = bvh8TakeFirstChild<filterWide>(mask, original);
                     if (mask != 0u) {
                         uint cLvl = nextLvl << 24u;
@@ -1321,7 +1340,7 @@ inline void bvh8QueryBoth(
         half3 loH = bvh4RoundDownHalf3(min(p0, p1));
         half3 hiH = bvh4RoundUpHalf3(max(p0, p1));
         float r2 = edgeU.queryRadiusSq;
-        half r2H = half(r2 * 1.005f + 1.0e-6f);
+        half r2H = half(min(r2 * 1.005f + 1.0e-6f, BVH8_HALF_MAX));
 
         Bvh8WideQuery wideQuery = bvh8WideQuery(min(p0, p1), max(p0, p1), edgeU.queryRadius);
         uint curLvl = edgeU.numLevels - 1u;
@@ -1333,18 +1352,20 @@ inline void bvh8QueryBoth(
         uint4 adj10 = vertAdj8[u1 * 2u], adj11 = vertAdj8[u1 * 2u + 1u];
 
         while (hasNode) {
-            Bvh8Node nd = edgeNodes[edgeU.levelOffset[curLvl] + curIdx];
-            half4 gx0 = max(max(nd.minX0 - hiH.x, loH.x - nd.maxX0), half4(0.0h));
-            half4 gy0 = max(max(nd.minY0 - hiH.y, loH.y - nd.maxY0), half4(0.0h));
-            half4 gz0 = max(max(nd.minZ0 - hiH.z, loH.z - nd.maxZ0), half4(0.0h));
-            half4 d20 = fma(gx0, gx0, fma(gy0, gy0, gz0 * gz0));
+            uint mask = 0xFFu;
+            if (!filterWide || r2 <= 60000.0f) {
+                Bvh8Node nd = edgeNodes[edgeU.levelOffset[curLvl] + curIdx];
+                half4 gx0 = max(max(nd.minX0 - hiH.x, loH.x - nd.maxX0), half4(0.0h));
+                half4 gy0 = max(max(nd.minY0 - hiH.y, loH.y - nd.maxY0), half4(0.0h));
+                half4 gz0 = max(max(nd.minZ0 - hiH.z, loH.z - nd.maxZ0), half4(0.0h));
+                half4 d20 = fma(gx0, gx0, fma(gy0, gy0, gz0 * gz0));
 
-            half4 gx1 = max(max(nd.minX1 - hiH.x, loH.x - nd.maxX1), half4(0.0h));
-            half4 gy1 = max(max(nd.minY1 - hiH.y, loH.y - nd.maxY1), half4(0.0h));
-            half4 gz1 = max(max(nd.minZ1 - hiH.z, loH.z - nd.maxZ1), half4(0.0h));
-            half4 d21 = fma(gx1, gx1, fma(gy1, gy1, gz1 * gz1));
+                half4 gx1 = max(max(nd.minX1 - hiH.x, loH.x - nd.maxX1), half4(0.0h));
+                half4 gy1 = max(max(nd.minY1 - hiH.y, loH.y - nd.maxY1), half4(0.0h));
+                half4 gz1 = max(max(nd.minZ1 - hiH.z, loH.z - nd.maxZ1), half4(0.0h));
+                half4 d21 = fma(gx1, gx1, fma(gy1, gy1, gz1 * gz1));
 
-            uint mask = (uint(d20.x <= r2H)
+                mask = (uint(d20.x <= r2H)
                       | (uint(d20.y <= r2H) << 1u)
                       | (uint(d20.z <= r2H) << 2u)
                       | (uint(d20.w <= r2H) << 3u)
@@ -1352,9 +1373,14 @@ inline void bvh8QueryBoth(
                       | (uint(d21.y <= r2H) << 5u)
                       | (uint(d21.z <= r2H) << 6u)
                       | (uint(d21.w <= r2H) << 7u));
+            }
 
             if (curLvl == 0u) {
                 uint pBase = curIdx << 3u;
+                if (pBase + 8u > edgeU.primCount) {
+                    uint validCnt = (pBase < edgeU.primCount) ? (edgeU.primCount - pBase) : 0u;
+                    mask &= (1u << validCnt) - 1u;
+                }
                 if (firstCandidate > pBase) {
                     uint skip = min(8u, firstCandidate - pBase);
                     mask &= (0xFFu << skip);
@@ -1382,14 +1408,14 @@ inline void bvh8QueryBoth(
                                 if (topCnt == TOP_K) {
                                     worstIdx = bvh8WorstIdx(topD2);
                                     r2 = topD2[worstIdx];
-                                    r2H = half(r2 * 1.005f + 1.0e-6f);
+                                    r2H = half(min(r2 * 1.005f + 1.0e-6f, BVH8_HALF_MAX));
                                 }
                             } else {
                                 topId[worstIdx] = ov.z;
                                 topD2[worstIdx] = d2;
                                 worstIdx = bvh8WorstIdx(topD2);
                                 r2 = topD2[worstIdx];
-                                r2H = half(r2 * 1.005f + 1.0e-6f);
+                                r2H = half(min(r2 * 1.005f + 1.0e-6f, BVH8_HALF_MAX));
                             }
                         }
                     }
@@ -1403,6 +1429,11 @@ inline void bvh8QueryBoth(
                 }
             } else {
                 uint cBase = curIdx << 3u;
+                uint childCount = edgeU.levelCount[curLvl - 1u];
+                if (cBase + 8u > childCount) {
+                    uint validCnt = (cBase < childCount) ? (childCount - cBase) : 0u;
+                    mask &= (1u << validCnt) - 1u;
+                }
                 uint minChild = firstCandidate >> (3u * curLvl);
                 if (minChild > cBase) {
                     uint skip = min(8u, minChild - cBase);
@@ -1479,9 +1510,12 @@ kernel void bvh8_query_both(
         uint4 edge = tid < edgeU.primCount ? edgeVertsOrdered[tid] : uint4(0u);
         magnitude = max(abs(pos4[edge.x].xyz), abs(pos4[edge.y].xyz));
     }
-    // Select once per SIMD-group. When an FP16 ULP approaches the radius,
-    // the packed bounds alone can admit whole subtrees of distant primitives.
-    if (simd_any(any(magnitude * 0x1p-10f >= faceU.queryRadius))) {
+    float qR = (tgId < vtTgCount) ? faceU.queryRadius : edgeU.queryRadius;
+    float qR2 = (tgId < vtTgCount) ? faceU.queryRadiusSq : edgeU.queryRadiusSq;
+    // Select once per SIMD-group. When an FP16 ULP approaches the radius, coordinates exceed FP16
+    // range, or radius^2 exceeds FP16 range, filter internal children in FP32.
+    if (qR2 > 60000.0f ||
+        simd_any(any(magnitude * 0x1p-10f >= qR) || any(magnitude >= BVH8_HALF_MAX))) {
         bvh8QueryBoth<true>(faceU, edgeU, vtTgCount, pos4, vertOrder, faceVertsOrdered, edgeVertsOrdered,
                             faceNodes, edgeNodes, pairCounts, vtPairV, vtPairF, eePair0, eePair1, vertAdj8, tgId, lid, tgSize);
     } else {

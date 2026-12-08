@@ -2,22 +2,29 @@
 
 namespace fcd {
 
-// Hardware IEEE-754 directed FP32->FP16 rounding: strictly conservative bounds
-// (`float(roundDownHalf(x)) <= x` and `float(roundUpHalf(x)) >= x` for all finite cloth coords).
+static constexpr float BVH8_HALF_MAX = 65504.0f;
+static constexpr float BVH8_EMPTY_BOUND = 3.402823466e+38f;
+
+__device__ __forceinline__ float clampHalfRange(float v) {
+    return fminf(BVH8_HALF_MAX, fmaxf(-BVH8_HALF_MAX, v));
+}
+
+// Hardware IEEE-754 directed FP32->FP16 rounding clamped to finite half bounds:
+// strictly conservative without producing inf/NaN under --use_fast_math.
 __device__ __forceinline__ __half roundDownHalf(float v) {
-    return __float2half_rd(v);
+    return __float2half_rd(clampHalfRange(v));
 }
 
 __device__ __forceinline__ __half roundUpHalf(float v) {
-    return __float2half_ru(v);
+    return __float2half_ru(clampHalfRange(v));
 }
 
 __device__ __forceinline__ __half2 roundDownHalf2(float a, float b) {
-    return __halves2half2(__float2half_rd(a), __float2half_rd(b));
+    return __halves2half2(roundDownHalf(a), roundDownHalf(b));
 }
 
 __device__ __forceinline__ __half2 roundUpHalf2(float a, float b) {
-    return __halves2half2(__float2half_ru(a), __float2half_ru(b));
+    return __halves2half2(roundUpHalf(a), roundUpHalf(b));
 }
 
 __device__ __forceinline__ float bvhTriDistSq(float3 a, float3 b, float3 c, float3 p) {
@@ -72,7 +79,7 @@ __device__ __forceinline__ float bvhTriDistSqBounded(float3 a, float3 b, float3 
     const float3 n = f3_cross(ab, ac);
     const float dPlane = f3_dot(ap, n);
     const float nn = f3_dot(n, n);
-    if (dPlane * dPlane > r2 * nn) return 1.0e20f;
+    if (dPlane * dPlane > r2 * nn) return r2;
 
     const float d1 = f3_dot(ab, ap), d2 = f3_dot(ac, ap);
     if (d1 <= 0.0f && d2 <= 0.0f) return f3_dot(ap, ap);
@@ -260,8 +267,8 @@ __global__ void bvh8_refit_both_bottom_kernel(
     BvhBounds* scratchOut = isFace ? faceScratchOut : edgeScratchOut;
 
     const uint32_t idx = localTg * 512u + lid;
-    float3 lo = make_float3(100.0f, 100.0f, 100.0f);
-    float3 hi = make_float3(-100.0f, -100.0f, -100.0f);
+    float3 lo = make_float3(BVH8_EMPTY_BOUND, BVH8_EMPTY_BOUND, BVH8_EMPTY_BOUND);
+    float3 hi = make_float3(-BVH8_EMPTY_BOUND, -BVH8_EMPTY_BOUND, -BVH8_EMPTY_BOUND);
     if (idx < u.primCount) {
         if (isFace) {
             const uint4 fv = __ldg(faceVertsOrdered + idx);
@@ -304,8 +311,8 @@ __global__ void bvh8_refit_both_bottom_kernel(
 
     if (lid < 64u) {
         const uint32_t n0 = localTg * 64u + lid;
-        float3 uLo = make_float3(100.0f, 100.0f, 100.0f);
-        float3 uHi = make_float3(-100.0f, -100.0f, -100.0f);
+        float3 uLo = make_float3(BVH8_EMPTY_BOUND, BVH8_EMPTY_BOUND, BVH8_EMPTY_BOUND);
+        float3 uHi = make_float3(-BVH8_EMPTY_BOUND, -BVH8_EMPTY_BOUND, -BVH8_EMPTY_BOUND);
         if (n0 < u.levelCount[0]) {
             bvh8PackNode(nodes[u.levelOffset[0] + n0], sLo, sHi, lid * 8u, uLo, uHi);
         }
@@ -316,8 +323,8 @@ __global__ void bvh8_refit_both_bottom_kernel(
 
     if (u.numLevels > 1u && lid < 8u) {
         const uint32_t n1 = localTg * 8u + lid;
-        float3 uLo = make_float3(100.0f, 100.0f, 100.0f);
-        float3 uHi = make_float3(-100.0f, -100.0f, -100.0f);
+        float3 uLo = make_float3(BVH8_EMPTY_BOUND, BVH8_EMPTY_BOUND, BVH8_EMPTY_BOUND);
+        float3 uHi = make_float3(-BVH8_EMPTY_BOUND, -BVH8_EMPTY_BOUND, -BVH8_EMPTY_BOUND);
         if (n1 < u.levelCount[1]) {
             bvh8PackNode(nodes[u.levelOffset[1] + n1], l0Lo, l0Hi, lid * 8u, uLo, uHi);
         }
@@ -369,8 +376,8 @@ __global__ void bvh8_refit_both_upper_kernel(
     __shared__ float3 l1Hi[8];
 
     const uint32_t idx = localTg * 512u + lid;
-    float3 lo = make_float3(100.0f, 100.0f, 100.0f);
-    float3 hi = make_float3(-100.0f, -100.0f, -100.0f);
+    float3 lo = make_float3(BVH8_EMPTY_BOUND, BVH8_EMPTY_BOUND, BVH8_EMPTY_BOUND);
+    float3 hi = make_float3(-BVH8_EMPTY_BOUND, -BVH8_EMPTY_BOUND, -BVH8_EMPTY_BOUND);
     if (idx < inCount) {
         const BvhBounds b = scratchIn[idx];
         lo = make_float3(b.loX, b.loY, b.loZ);
@@ -383,8 +390,8 @@ __global__ void bvh8_refit_both_upper_kernel(
     const uint32_t lvl0 = up.startLevel;
     if (lvl0 < u.numLevels && lid < 64u) {
         const uint32_t n0 = localTg * 64u + lid;
-        float3 uLo = make_float3(100.0f, 100.0f, 100.0f);
-        float3 uHi = make_float3(-100.0f, -100.0f, -100.0f);
+        float3 uLo = make_float3(BVH8_EMPTY_BOUND, BVH8_EMPTY_BOUND, BVH8_EMPTY_BOUND);
+        float3 uHi = make_float3(-BVH8_EMPTY_BOUND, -BVH8_EMPTY_BOUND, -BVH8_EMPTY_BOUND);
         if (n0 < u.levelCount[lvl0]) {
             bvh8PackNode(nodes[u.levelOffset[lvl0] + n0], sLo, sHi, lid * 8u, uLo, uHi);
         }
@@ -396,8 +403,8 @@ __global__ void bvh8_refit_both_upper_kernel(
     const uint32_t lvl1 = lvl0 + 1u;
     if (lvl1 < u.numLevels && lid < 8u) {
         const uint32_t n1 = localTg * 8u + lid;
-        float3 uLo = make_float3(100.0f, 100.0f, 100.0f);
-        float3 uHi = make_float3(-100.0f, -100.0f, -100.0f);
+        float3 uLo = make_float3(BVH8_EMPTY_BOUND, BVH8_EMPTY_BOUND, BVH8_EMPTY_BOUND);
+        float3 uHi = make_float3(-BVH8_EMPTY_BOUND, -BVH8_EMPTY_BOUND, -BVH8_EMPTY_BOUND);
         if (n1 < u.levelCount[lvl1]) {
             bvh8PackNode(nodes[u.levelOffset[lvl1] + n1], l0Lo, l0Hi, lid * 8u, uLo, uHi);
         }
@@ -548,11 +555,18 @@ __global__ void bvh8_query_both_kernel(
         bool hasNode = active;
 
         while (hasNode) {
-            const Bvh8Node nd = faceNodes[faceU.levelOffset[curLvl] + curIdx];
-            uint32_t mask = bvh8TestChildren(nd, loX, loY, loZ, hiX, hiY, hiZ, r2H);
+            uint32_t mask = 0xFFu;
+            if (r2 <= 60000.0f) {
+                const Bvh8Node nd = faceNodes[faceU.levelOffset[curLvl] + curIdx];
+                mask = bvh8TestChildren(nd, loX, loY, loZ, hiX, hiY, hiZ, r2H);
+            }
 
             if (curLvl == 0u) {
                 const uint32_t pBase = curIdx << 3u;
+                if (pBase + 8u > faceU.primCount) {
+                    const uint32_t validCnt = (pBase < faceU.primCount) ? (faceU.primCount - pBase) : 0u;
+                    mask &= (1u << validCnt) - 1u;
+                }
                 if (mask != 0u) {
                     bool adjLoaded = false;
                     uint4 adj0 = make_uint4(INVALID_ID, INVALID_ID, INVALID_ID, INVALID_ID);
@@ -612,9 +626,14 @@ __global__ void bvh8_query_both_kernel(
                     hasNode = false;
                 }
             } else {
+                const uint32_t cBase = curIdx << 3u;
+                const uint32_t childCount = faceU.levelCount[curLvl - 1u];
+                if (cBase + 8u > childCount) {
+                    const uint32_t validCnt = (cBase < childCount) ? (childCount - cBase) : 0u;
+                    mask &= (1u << validCnt) - 1u;
+                }
                 if (mask != 0u) {
                     const uint32_t nextLvl = curLvl - 1u;
-                    const uint32_t cBase = curIdx << 3u;
                     const uint32_t firstC = static_cast<uint32_t>(__ffs(static_cast<int>(mask)) - 1);
                     mask &= (mask - 1u);
                     if (mask != 0u) {
@@ -707,11 +726,18 @@ __global__ void bvh8_query_both_kernel(
         bool hasNode = active;
 
         while (hasNode) {
-            const Bvh8Node nd = edgeNodes[edgeU.levelOffset[curLvl] + curIdx];
-            uint32_t mask = bvh8TestChildren(nd, loX, loY, loZ, hiX, hiY, hiZ, r2H);
+            uint32_t mask = 0xFFu;
+            if (r2 <= 60000.0f) {
+                const Bvh8Node nd = edgeNodes[edgeU.levelOffset[curLvl] + curIdx];
+                mask = bvh8TestChildren(nd, loX, loY, loZ, hiX, hiY, hiZ, r2H);
+            }
 
             if (curLvl == 0u) {
                 const uint32_t pBase = curIdx << 3u;
+                if (pBase + 8u > edgeU.primCount) {
+                    const uint32_t validCnt = (pBase < edgeU.primCount) ? (edgeU.primCount - pBase) : 0u;
+                    mask &= (1u << validCnt) - 1u;
+                }
                 if (firstCandidate > pBase) {
                     const uint32_t skip = min(8u, firstCandidate - pBase);
                     mask &= (0xFFu << skip);
@@ -776,6 +802,11 @@ __global__ void bvh8_query_both_kernel(
                 }
             } else {
                 const uint32_t cBase = curIdx << 3u;
+                const uint32_t childCount = edgeU.levelCount[curLvl - 1u];
+                if (cBase + 8u > childCount) {
+                    const uint32_t validCnt = (cBase < childCount) ? (childCount - cBase) : 0u;
+                    mask &= (1u << validCnt) - 1u;
+                }
                 const uint32_t minChild = firstCandidate >> (3u * curLvl);
                 if (minChild > cBase) {
                     const uint32_t skip = min(8u, minChild - cBase);

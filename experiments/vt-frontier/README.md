@@ -56,3 +56,7 @@ python3 package_results.py historical results/original results/pr31 results/hist
 - **Invalid pairs** counts out-of-range indices, triangles incident to their query vertex, and identical edges or edges sharing an endpoint. Average emitted pairs per frame counts distinct VT and unordered EE pairs after step 4.
 
 The CSV exporter checks the expected round files, scenes, hash stride, reference-population counts and frame checksums across arms. It also recomputes same-frame recall from step counts and per-run median and minimum timing from frame samples. The published four-arm patch identities can be matched against the run manifest. The official nine-scene scoreboard uses a separate evaluation.
+
+## Official scoreboards for the spatial change
+
+[Suite v2: nine scenes](official-v2/summary.md) · [Suite v3: twelve scenes](official-v3/summary.md). The directories contain the unedited Markdown and JSON from each invocation, plus source hashes. The v2 experiment used three baseline/candidate runs each (ABBAAB) at `f734bcd` and `32291fb`. The v3 experiment used two runs each (ABBA) on `831696c`, overlaying only the two kernel sources from `32291fb` in the candidate. Both used `bash scripts/score.sh --json <new-file>`. The official GPU metric sums per-scene means for each measured trajectory after warm-up, taking the benchmark's internal median of three runs per scene.

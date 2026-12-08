@@ -1,0 +1,74 @@
+{
+  "order": [
+    "A",
+    "B",
+    "B",
+    "A"
+  ],
+  "commits": {
+    "A": "831696c6dd470eb69295e724fd0ea81779831c4a",
+    "B": "831696c6dd470eb69295e724fd0ea81779831c4a"
+  },
+  "candidate_kernel_commit": "32291fb7d93a3096bec90d8f5dec0fce6cf3bbf4",
+  "candidate_overlay": [
+    "Sources/FastCollision/Resources/StKnn.metal",
+    "cuda/src/st_knn.cu"
+  ],
+  "sha256": {
+    "A": {
+      "Sources/fcd-bench/main.swift": "313ac4412fdd17276115592b375e2c77594982d3470c67757318e0a31178341e",
+      "Sources/fcd-bench/Oracle.swift": "4e9b91196b66baadac45af58816ee5bf4b28e2e29b1ae8fa5e9d438e962983ea",
+      "scripts/score.sh": "4b8fce3a5a298332575cc6c957d3469359dca6fed6ddf736a26930a5c5482d69",
+      "cuda/bench/main.cpp": "6409ee5cb4e70ba88b1ee7d4cb587da48ba497269806349bd9b89f8d9288b494",
+      "cuda/bench/oracle.hpp": "fc13c0e09e655719c3ba01f63530e920ac9dfb266ae04b25268a933b31fed288",
+      "Sources/FastCollision/Resources/StKnn.metal": "65d50ff208c073b75ef8d03d7110a913142507531f41a9dead3a78ab1b926ac3",
+      "cuda/src/st_knn.cu": "e2be6cea152770f8cdbb5dff002c88478ec622eb7d61886597e30e2db79f16d8"
+    },
+    "B": {
+      "Sources/fcd-bench/main.swift": "313ac4412fdd17276115592b375e2c77594982d3470c67757318e0a31178341e",
+      "Sources/fcd-bench/Oracle.swift": "4e9b91196b66baadac45af58816ee5bf4b28e2e29b1ae8fa5e9d438e962983ea",
+      "scripts/score.sh": "4b8fce3a5a298332575cc6c957d3469359dca6fed6ddf736a26930a5c5482d69",
+      "cuda/bench/main.cpp": "6409ee5cb4e70ba88b1ee7d4cb587da48ba497269806349bd9b89f8d9288b494",
+      "cuda/bench/oracle.hpp": "fc13c0e09e655719c3ba01f63530e920ac9dfb266ae04b25268a933b31fed288",
+      "Sources/FastCollision/Resources/StKnn.metal": "4e9872c23c31ccdc141790af1b3f473c4f84720ce613442616e5c6e2a073f847",
+      "cuda/src/st_knn.cu": "f3880c41def779d9f94397ff1d810bc89df4e2e2fe26d7fdb23199526200a1b8"
+    }
+  },
+  "machine": {
+    "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2.1\nBuildVersion:\t\t26B131",
+    "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.2.0",
+    "sdk": "27.2"
+  },
+  "build": {
+    "when": "After the v2 comparison, before v3 measured runs",
+    "configuration": "release",
+    "product": "fcd-bench",
+    "jobs": 2
+  },
+  "runs": {
+    "1-A": {
+      "started_utc": "2026-12-08T18:18:24.931718+00:00",
+      "device": "Apple M1",
+      "completed_utc": "2026-12-08T18:19:07.779389+00:00",
+      "exit_code": 0
+    },
+    "2-B": {
+      "started_utc": "2026-12-08T18:19:07.780076+00:00",
+      "device": "Apple M1",
+      "completed_utc": "2026-12-08T18:19:49.856117+00:00",
+      "exit_code": 0
+    },
+    "3-B": {
+      "started_utc": "2026-12-08T18:19:49.856498+00:00",
+      "device": "Apple M1",
+      "completed_utc": "2026-12-08T18:20:31.084234+00:00",
+      "exit_code": 0
+    },
+    "4-A": {
+      "started_utc": "2026-12-08T18:20:31.084590+00:00",
+      "device": "Apple M1",
+      "completed_utc": "2026-12-08T18:21:12.858070+00:00",
+      "exit_code": 0
+    }
+  }
+}

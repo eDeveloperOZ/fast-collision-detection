@@ -18,6 +18,8 @@ public struct CollisionMesh {
     public let faceEdges: [UInt32]      // [F * 3]: 3 edge IDs per face (for VT-derived EE)
     public let edgeAdj8: [UInt32]       // [E * 8]: up to 6 vertex-adjacent + 2 2-hop edges
     public let compIds: [UInt32]        // [V]: connected component ID per vertex
+    public let vertAux4: [UInt32]       // [V * 4]: { incidentFace, restCrease0, restCrease1, compId & 1 }
+    public let edgeFaces2: [UInt32]     // [E * 2]: up to 2 incident face IDs per edge
 
     /// Build all topology tables automatically from raw triangle mesh `(restPositions, faces)`.
     public init(restPositions: [Float], faces: [UInt32], edges explicitEdges: [UInt32]? = nil) {
@@ -242,6 +244,101 @@ public struct CollisionMesh {
             }
         }
         self.edgeAdj8 = eAdj8
+
+        // 7) Auxiliary ST-kNN topology: edgeFaces2 (up to 2 incident faces per edge) +
+        //    vertAux4 ({ incidentFace, restCrease0, restCrease1, compId & 1 })
+        var eFaces2 = [UInt32](repeating: UInt32.max, count: eCount * 2)
+        for e in 0..<eCount {
+            let fs = edgeFaces[e]
+            if fs.count >= 1 { eFaces2[e * 2] = fs[0] }
+            if fs.count >= 2 { eFaces2[e * 2 + 1] = fs[1] }
+        }
+        self.edgeFaces2 = eFaces2
+
+        var vAux4 = [UInt32](repeating: UInt32.max, count: vCount * 4)
+        var vFaces = [[UInt32]](repeating: [], count: vCount)
+        for v in 0..<vCount {
+            vAux4[v * 4 + 3] = comps[v] & 1
+        }
+        for f in 0..<fCount {
+            let base = f * 3
+            for k in 0..<3 {
+                let v = Int(faces[base + k])
+                if vAux4[v * 4] == UInt32.max {
+                    vAux4[v * 4] = UInt32(f)
+                }
+                vFaces[v].append(UInt32(f))
+            }
+        }
+
+        func readRest(_ idx: Int) -> SIMD3<Float> {
+            let o = idx * 3
+            return SIMD3<Float>(restPositions[o], restPositions[o + 1], restPositions[o + 2])
+        }
+        func restTriDistSq(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, _ p: SIMD3<Float>) -> Float {
+            let ab = b - a, ac = c - a, ap = p - a
+            let d1 = simd_dot(ab, ap), d2 = simd_dot(ac, ap)
+            if d1 <= 0 && d2 <= 0 { return simd_dot(ap, ap) }
+            let bp = p - b
+            let d3 = simd_dot(ab, bp), d4 = simd_dot(ac, bp)
+            if d3 >= 0 && d4 <= d3 { return simd_dot(bp, bp) }
+            let vc = d1 * d4 - d3 * d2
+            if vc <= 0 && d1 >= 0 && d3 <= 0 {
+                let denom13 = d1 - d3
+                let s: Float = denom13 > 0 ? (d1 / denom13) : 0
+                let d = ap - ab * s
+                return simd_dot(d, d)
+            }
+            let cp = p - c
+            let d5 = simd_dot(ab, cp), d6 = simd_dot(ac, cp)
+            if d6 >= 0 && d5 <= d6 { return simd_dot(cp, cp) }
+            let vb = d5 * d2 - d1 * d6
+            if vb <= 0 && d2 >= 0 && d6 <= 0 {
+                let denom26 = d2 - d6
+                let s: Float = denom26 > 0 ? (d2 / denom26) : 0
+                let d = ap - ac * s
+                return simd_dot(d, d)
+            }
+            let va = d3 * d6 - d5 * d4
+            if va <= 0 && (d4 - d3) >= 0 && (d5 - d6) >= 0 {
+                let denomW = (d4 - d3) + (d5 - d6)
+                let w: Float = denomW > 0 ? ((d4 - d3) / denomW) : 0
+                let d = bp - (c - b) * w
+                return simd_dot(d, d)
+            }
+            let sumV = va + vb + vc
+            if sumV <= 0 { return simd_dot(ap, ap) }
+            let denom = 1.0 / sumV
+            let d = ap - ab * (vb * denom) - ac * (vc * denom)
+            return simd_dot(d, d)
+        }
+
+        var creaseCands = [(Float, UInt32)]()
+        for v in 0..<vCount {
+            let pv = readRest(v)
+            let vu = UInt32(v)
+            creaseCands.removeAll(keepingCapacity: true)
+            for f in vFaces[v] {
+                let aBase = Int(f) * 4
+                for k in 0..<3 {
+                    let nf = fAdj4[aBase + k]
+                    if nf == UInt32.max { continue }
+                    let nfBase = Int(nf) * 3
+                    let la = faces[nfBase], lb = faces[nfBase + 1], lc = faces[nfBase + 2]
+                    if la == vu || lb == vu || lc == vu { continue }
+                    if creaseCands.contains(where: { $0.1 == nf }) { continue }
+                    let d2 = restTriDistSq(readRest(Int(la)), readRest(Int(lb)), readRest(Int(lc)), pv)
+                    creaseCands.append((d2, nf))
+                }
+            }
+            creaseCands.sort { a, b in
+                a.0 != b.0 ? a.0 < b.0 : a.1 < b.1
+            }
+            for k in 0..<min(2, creaseCands.count) {
+                vAux4[v * 4 + 1 + k] = creaseCands[k].1
+            }
+        }
+        self.vertAux4 = vAux4
     }
 
     /// Build component-aware spatial-median 8-way BVH8 primitive ordering.

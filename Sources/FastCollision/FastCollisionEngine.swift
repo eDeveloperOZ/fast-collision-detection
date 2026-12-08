@@ -122,6 +122,8 @@ public final class FastCollisionEngine {
     private let bufFaceAdj4: MTLBuffer
     private let bufFaceEdges: MTLBuffer
     private let bufEdgeAdj8: MTLBuffer
+    private let bufVertAux4: MTLBuffer
+    private let bufEdgeFaces2: MTLBuffer
 
     // ST-kNN state buffers
     private let hashBuckets: UInt32
@@ -131,6 +133,8 @@ public final class FastCollisionEngine {
     private let bufVtCandB: MTLBuffer
     private let bufEeCandA: MTLBuffer
     private let bufEeCandB: MTLBuffer
+    private let bufFaceWitnessA: MTLBuffer
+    private let bufFaceWitnessB: MTLBuffer
     private var stU = StKnnParams()
 
     // BVH8 state buffers
@@ -225,6 +229,8 @@ public final class FastCollisionEngine {
         bufFaceAdj4   = Self.makeBuf(device, mesh.faceAdj4)
         bufFaceEdges  = Self.makeBuf(device, mesh.faceEdges)
         bufEdgeAdj8   = Self.makeBuf(device, mesh.edgeAdj8)
+        bufVertAux4   = Self.makeBuf(device, mesh.vertAux4)
+        bufEdgeFaces2 = Self.makeBuf(device, mesh.edgeFaces2)
 
         // ST-kNN buffers
         var hb: UInt32 = 16384
@@ -237,6 +243,8 @@ public final class FastCollisionEngine {
         bufVtCandB       = Self.makeBuf(device, [UInt32](repeating: UInt32.max, count: max(1, v * 4)))
         bufEeCandA       = Self.makeBuf(device, [UInt32](repeating: UInt32.max, count: max(1, e * 4)))
         bufEeCandB       = Self.makeBuf(device, [UInt32](repeating: UInt32.max, count: max(1, e * 4)))
+        bufFaceWitnessA  = Self.makeBuf(device, [UInt32](repeating: UInt32.max, count: max(1, f)))
+        bufFaceWitnessB  = Self.makeBuf(device, [UInt32](repeating: UInt32.max, count: max(1, f)))
 
         stU.vertexCount = UInt32(v)
         stU.faceCount = UInt32(f)
@@ -350,11 +358,14 @@ public final class FastCollisionEngine {
     /// Reset temporal candidate caches (call on simulation reset / teleport).
     public func reset() {
         let v = mesh.vertexCount
+        let f = mesh.faceCount
         let e = mesh.edgeCount
         memset(bufVtCandA.contents(), 0xFF, v * 4 * 4)
         memset(bufVtCandB.contents(), 0xFF, v * 4 * 4)
         memset(bufEeCandA.contents(), 0xFF, e * 4 * 4)
         memset(bufEeCandB.contents(), 0xFF, e * 4 * 4)
+        memset(bufFaceWitnessA.contents(), 0xFF, max(1, f) * 4)
+        memset(bufFaceWitnessB.contents(), 0xFF, max(1, f) * 4)
         stepCounter = 0
     }
 
@@ -477,71 +488,80 @@ public final class FastCollisionEngine {
         stepCounter &+= 1
 
         let ping = (curDetect & 1) == 0
-        let vtIn  = ping ? bufVtCandA : bufVtCandB
-        let vtOut = ping ? bufVtCandB : bufVtCandA
-        let eeIn  = ping ? bufEeCandA : bufEeCandB
-        let eeOut = ping ? bufEeCandB : bufEeCandA
+        let vtIn   = ping ? bufVtCandA : bufVtCandB
+        let vtOut  = ping ? bufVtCandB : bufVtCandA
+        let eeIn   = ping ? bufEeCandA : bufEeCandB
+        let eeOut  = ping ? bufEeCandB : bufEeCandA
+        let witIn  = ping ? bufFaceWitnessA : bufFaceWitnessB
+        let witOut = ping ? bufFaceWitnessB : bufFaceWitnessA
 
         enc.setComputePipelineState(psoStClear)
         enc.setBytes(&stU, length: MemoryLayout<StKnnParams>.stride, index: 0)
         enc.setBuffer(bufFaceHashCount, offset: 0, index: 1)
         enc.setBuffer(counters, offset: 0, index: 2)
-        if doHash != 0 {
-            let clearThreads = (Int(hashBuckets) + 3) / 4
-            enc.dispatchThreadgroups(MTLSize(width: (clearThreads + 255) / 256, height: 1, depth: 1),
-                                     threadsPerThreadgroup: MTLSize(width: 256, height: 1, depth: 1))
-        } else {
-            enc.dispatchThreadgroups(MTLSize(width: 1, height: 1, depth: 1),
-                                     threadsPerThreadgroup: MTLSize(width: 32, height: 1, depth: 1))
-        }
+        enc.setBuffer(witOut, offset: 0, index: 3)
+        let clearCount = (doHash != 0) ? max(Int(hashBuckets), f) : f
+        let clearThreads = max(1, (clearCount + 3) / 4)
+        enc.dispatchThreadgroups(MTLSize(width: (clearThreads + 255) / 256, height: 1, depth: 1),
+                                 threadsPerThreadgroup: MTLSize(width: 256, height: 1, depth: 1))
         enc.memoryBarrier(scope: .buffers)
 
-        if doHash != 0 {
+        if doHash != 0 && f > 0 {
             enc.setComputePipelineState(psoStInsert)
             enc.setBytes(&stU, length: MemoryLayout<StKnnParams>.stride, index: 0)
             enc.setBuffer(bufPos, offset: 0, index: 1)
             enc.setBuffer(bufFaces, offset: 0, index: 2)
             enc.setBuffer(bufFaceHashCount, offset: 0, index: 3)
             enc.setBuffer(bufFaceHashSlots, offset: 0, index: 4)
+            enc.setBuffer(bufVertAux4, offset: 0, index: 5)
             enc.dispatchThreadgroups(MTLSize(width: (f + 255) / 256, height: 1, depth: 1),
                                      threadsPerThreadgroup: MTLSize(width: 256, height: 1, depth: 1))
             enc.memoryBarrier(scope: .buffers)
         }
 
-        enc.setComputePipelineState(psoStVt)
-        enc.setBytes(&stU, length: MemoryLayout<StKnnParams>.stride, index: 0)
-        enc.setBuffer(bufPos, offset: 0, index: 1)
-        enc.setBuffer(bufFaces, offset: 0, index: 2)
-        enc.setBuffer(bufVertGraph8, offset: 0, index: 3)
-        enc.setBuffer(bufFaceAdj4, offset: 0, index: 4)
-        enc.setBuffer(bufFaceHashCount, offset: 0, index: 5)
-        enc.setBuffer(bufFaceHashSlots, offset: 0, index: 6)
-        enc.setBuffer(vtIn, offset: 0, index: 7)
-        enc.setBuffer(vtOut, offset: 0, index: 8)
-        enc.setBuffer(counters, offset: 0, index: 9)
-        enc.setBuffer(vtPairV, offset: 0, index: 10)
-        enc.setBuffer(vtPairF, offset: 0, index: 11)
-        enc.dispatchThreadgroups(MTLSize(width: (v + 127) / 128, height: 1, depth: 1),
-                                 threadsPerThreadgroup: MTLSize(width: 128, height: 1, depth: 1))
-        enc.memoryBarrier(scope: .buffers)
+        if v > 0 {
+            enc.setComputePipelineState(psoStVt)
+            enc.setBytes(&stU, length: MemoryLayout<StKnnParams>.stride, index: 0)
+            enc.setBuffer(bufPos, offset: 0, index: 1)
+            enc.setBuffer(bufFaces, offset: 0, index: 2)
+            enc.setBuffer(bufVertGraph8, offset: 0, index: 3)
+            enc.setBuffer(bufFaceAdj4, offset: 0, index: 4)
+            enc.setBuffer(bufFaceHashCount, offset: 0, index: 5)
+            enc.setBuffer(bufFaceHashSlots, offset: 0, index: 6)
+            enc.setBuffer(vtIn, offset: 0, index: 7)
+            enc.setBuffer(vtOut, offset: 0, index: 8)
+            enc.setBuffer(counters, offset: 0, index: 9)
+            enc.setBuffer(vtPairV, offset: 0, index: 10)
+            enc.setBuffer(vtPairF, offset: 0, index: 11)
+            enc.setBuffer(bufVertAux4, offset: 0, index: 12)
+            enc.setBuffer(witIn, offset: 0, index: 13)
+            enc.setBuffer(witOut, offset: 0, index: 14)
+            enc.dispatchThreadgroups(MTLSize(width: (v + 127) / 128, height: 1, depth: 1),
+                                     threadsPerThreadgroup: MTLSize(width: 128, height: 1, depth: 1))
+            enc.memoryBarrier(scope: .buffers)
+        }
 
-        enc.setComputePipelineState(psoStEe)
-        enc.setBytes(&stU, length: MemoryLayout<StKnnParams>.stride, index: 0)
-        enc.setBuffer(bufPos, offset: 0, index: 1)
-        enc.setBuffer(bufEdges, offset: 0, index: 2)
-        enc.setBuffer(bufEdgeAdj8, offset: 0, index: 3)
-        enc.setBuffer(vtOut, offset: 0, index: 4)
-        enc.setBuffer(bufFaceEdges, offset: 0, index: 5)
-        enc.setBuffer(eeIn, offset: 0, index: 6)
-        enc.setBuffer(eeOut, offset: 0, index: 7)
-        enc.setBuffer(counters, offset: 0, index: 8)
-        enc.setBuffer(eePair0, offset: 0, index: 9)
-        enc.setBuffer(eePair1, offset: 0, index: 10)
-        enc.setBuffer(bufVertGraph8, offset: 0, index: 11)
-        enc.setBuffer(bufFaceHashCount, offset: 0, index: 12)
-        enc.setBuffer(bufFaceHashSlots, offset: 0, index: 13)
-        enc.dispatchThreadgroups(MTLSize(width: (e + 127) / 128, height: 1, depth: 1),
-                                 threadsPerThreadgroup: MTLSize(width: 128, height: 1, depth: 1))
+        if e > 0 {
+            enc.setComputePipelineState(psoStEe)
+            enc.setBytes(&stU, length: MemoryLayout<StKnnParams>.stride, index: 0)
+            enc.setBuffer(bufPos, offset: 0, index: 1)
+            enc.setBuffer(bufEdges, offset: 0, index: 2)
+            enc.setBuffer(bufEdgeAdj8, offset: 0, index: 3)
+            enc.setBuffer(vtOut, offset: 0, index: 4)
+            enc.setBuffer(bufFaceEdges, offset: 0, index: 5)
+            enc.setBuffer(eeIn, offset: 0, index: 6)
+            enc.setBuffer(eeOut, offset: 0, index: 7)
+            enc.setBuffer(counters, offset: 0, index: 8)
+            enc.setBuffer(eePair0, offset: 0, index: 9)
+            enc.setBuffer(eePair1, offset: 0, index: 10)
+            enc.setBuffer(bufVertGraph8, offset: 0, index: 11)
+            enc.setBuffer(bufFaceHashCount, offset: 0, index: 12)
+            enc.setBuffer(bufFaceHashSlots, offset: 0, index: 13)
+            enc.setBuffer(bufEdgeFaces2, offset: 0, index: 14)
+            enc.setBuffer(witOut, offset: 0, index: 15)
+            enc.dispatchThreadgroups(MTLSize(width: (e + 127) / 128, height: 1, depth: 1),
+                                     threadsPerThreadgroup: MTLSize(width: 128, height: 1, depth: 1))
+        }
         return true
     }
 

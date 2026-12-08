@@ -27,6 +27,8 @@ struct CollisionMesh {
     std::vector<uint32_t> faceEdges;      // [F * 3]: 3 edge IDs per face (for VT-derived EE)
     std::vector<uint32_t> edgeAdj8;       // [E * 8]: up to 6 vertex-adjacent + 2 2-hop edges
     std::vector<uint32_t> compIds;        // [V]: connected component ID per vertex
+    std::vector<uint32_t> vertAux4;       // [V * 4]: { incidentFace, restCrease0, restCrease1, compId & 1 }
+    std::vector<uint32_t> edgeFaces2;     // [E * 2]: up to 2 incident face IDs per edge
 
     CollisionMesh() = default;
     CollisionMesh(

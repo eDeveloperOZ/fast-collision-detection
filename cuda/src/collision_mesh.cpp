@@ -243,6 +243,113 @@ CollisionMesh::CollisionMesh(
             }
         }
     }
+
+    // 7) Auxiliary ST-kNN topology: edgeFaces2 (up to 2 incident faces per edge) +
+    //    vertAux4 ({ incidentFace, restCrease0, restCrease1, compId & 1 })
+    edgeFaces2.assign(static_cast<size_t>(edgeCount) * 2, UINT32_MAX);
+    for (uint32_t e = 0; e < edgeCount; ++e) {
+        const auto& fs = edgeFaces[e];
+        if (fs.size() >= 1) edgeFaces2[static_cast<size_t>(e) * 2 + 0] = fs[0];
+        if (fs.size() >= 2) edgeFaces2[static_cast<size_t>(e) * 2 + 1] = fs[1];
+    }
+
+    vertAux4.assign(static_cast<size_t>(vCount) * 4, UINT32_MAX);
+    std::vector<std::vector<uint32_t>> vFaces(vCount);
+    for (uint32_t v = 0; v < vCount; ++v) {
+        vertAux4[static_cast<size_t>(v) * 4 + 3] = compIds[v] & 1u;
+    }
+    for (uint32_t f = 0; f < fCount; ++f) {
+        const size_t base = static_cast<size_t>(f) * 3;
+        for (uint32_t k = 0; k < 3; ++k) {
+            const uint32_t v = faces[base + k];
+            if (vertAux4[static_cast<size_t>(v) * 4 + 0] == UINT32_MAX) {
+                vertAux4[static_cast<size_t>(v) * 4 + 0] = f;
+            }
+            vFaces[v].push_back(f);
+        }
+    }
+
+    auto readRest = [&](uint32_t idx) -> Vec3f {
+        const size_t o = static_cast<size_t>(idx) * 3;
+        return { restPositions[o], restPositions[o + 1], restPositions[o + 2] };
+    };
+    auto restTriDistSq = [](Vec3f a, Vec3f b, Vec3f c, Vec3f p) -> float {
+        auto sub = [](Vec3f u, Vec3f w) -> Vec3f { return { u.x - w.x, u.y - w.y, u.z - w.z }; };
+        auto dot = [](Vec3f u, Vec3f w) -> float { return u.x * w.x + u.y * w.y + u.z * w.z; };
+        const Vec3f ab = sub(b, a), ac = sub(c, a), ap = sub(p, a);
+        const float d1 = dot(ab, ap), d2 = dot(ac, ap);
+        if (d1 <= 0.0f && d2 <= 0.0f) return dot(ap, ap);
+        const Vec3f bp = sub(p, b);
+        const float d3 = dot(ab, bp), d4 = dot(ac, bp);
+        if (d3 >= 0.0f && d4 <= d3) return dot(bp, bp);
+        const float vc = d1 * d4 - d3 * d2;
+        if (vc <= 0.0f && d1 >= 0.0f && d3 <= 0.0f) {
+            const float denom13 = d1 - d3;
+            const float s = (denom13 > 0.0f) ? (d1 / denom13) : 0.0f;
+            const Vec3f d{ ap.x - ab.x * s, ap.y - ab.y * s, ap.z - ab.z * s };
+            return dot(d, d);
+        }
+        const Vec3f cp = sub(p, c);
+        const float d5 = dot(ab, cp), d6 = dot(ac, cp);
+        if (d6 >= 0.0f && d5 <= d6) return dot(cp, cp);
+        const float vb = d5 * d2 - d1 * d6;
+        if (vb <= 0.0f && d2 >= 0.0f && d6 <= 0.0f) {
+            const float denom26 = d2 - d6;
+            const float s = (denom26 > 0.0f) ? (d2 / denom26) : 0.0f;
+            const Vec3f d{ ap.x - ac.x * s, ap.y - ac.y * s, ap.z - ac.z * s };
+            return dot(d, d);
+        }
+        const float va = d3 * d6 - d5 * d4;
+        if (va <= 0.0f && (d4 - d3) >= 0.0f && (d5 - d6) >= 0.0f) {
+            const float denomW = (d4 - d3) + (d5 - d6);
+            const float w = (denomW > 0.0f) ? ((d4 - d3) / denomW) : 0.0f;
+            const Vec3f cb = sub(c, b);
+            const Vec3f d{ bp.x - cb.x * w, bp.y - cb.y * w, bp.z - cb.z * w };
+            return dot(d, d);
+        }
+        const float sumV = va + vb + vc;
+        if (sumV <= 0.0f) return dot(ap, ap);
+        const float denom = 1.0f / sumV;
+        const float vBary = vb * denom, wBary = vc * denom;
+        const Vec3f d{
+            ap.x - ab.x * vBary - ac.x * wBary,
+            ap.y - ab.y * vBary - ac.y * wBary,
+            ap.z - ab.z * vBary - ac.z * wBary
+        };
+        return dot(d, d);
+    };
+
+    std::vector<std::pair<float, uint32_t>> creaseCands;
+    for (uint32_t v = 0; v < vCount; ++v) {
+        const Vec3f pv = readRest(v);
+        creaseCands.clear();
+        for (uint32_t f : vFaces[v]) {
+            const size_t aBase = static_cast<size_t>(f) * 4;
+            for (uint32_t k = 0; k < 3; ++k) {
+                const uint32_t nf = faceAdj4[aBase + k];
+                if (nf == UINT32_MAX) continue;
+                const size_t nfBase = static_cast<size_t>(nf) * 3;
+                const uint32_t la = faces[nfBase + 0];
+                const uint32_t lb = faces[nfBase + 1];
+                const uint32_t lc = faces[nfBase + 2];
+                if (la == v || lb == v || lc == v) continue;
+                bool dup = false;
+                for (const auto& entry : creaseCands) {
+                    if (entry.second == nf) { dup = true; break; }
+                }
+                if (dup) continue;
+                const float d2 = restTriDistSq(readRest(la), readRest(lb), readRest(lc), pv);
+                creaseCands.emplace_back(d2, nf);
+            }
+        }
+        std::sort(creaseCands.begin(), creaseCands.end(), [](const auto& a, const auto& b) {
+            return (a.first != b.first) ? (a.first < b.first) : (a.second < b.second);
+        });
+        const size_t nC = std::min<size_t>(2, creaseCands.size());
+        for (size_t k = 0; k < nC; ++k) {
+            vertAux4[static_cast<size_t>(v) * 4 + 1 + k] = creaseCands[k].second;
+        }
+    }
 }
 
 std::vector<uint32_t> CollisionMesh::buildBvh8Order(

@@ -1,0 +1,60 @@
+{
+  "base": "f734bcd3d6a02b37133a4a647afb6b5d2f485245",
+  "selective": "32291fb7d93a3096bec90d8f5dec0fce6cf3bbf4",
+  "control_patch_sha256": "a824103b464a0c23208db618d74f49de64dd47dadc62c0123b7b5c040f0b5573",
+  "scenes": [
+    "32K Single-Layer Fold",
+    "32K Two-Layer Shear"
+  ],
+  "round_order": [
+    [
+      "nearest-gated",
+      "selective"
+    ],
+    [
+      "selective",
+      "nearest-gated"
+    ],
+    [
+      "nearest-gated",
+      "selective"
+    ],
+    [
+      "selective",
+      "nearest-gated"
+    ]
+  ],
+  "discarded_warmup": [
+    "nearest-gated",
+    "selective"
+  ],
+  "hash_stride": 2,
+  "timing_passes": 3,
+  "macOS": "27.2.1",
+  "swift": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.2.0",
+  "after": "Completed official Suite v3 scoreboard",
+  "arms": {
+    "nearest-gated": {
+      "source_commit": "f734bcd3d6a02b37133a4a647afb6b5d2f485245",
+      "metal_sha256": "d9849f93835d28df42ada06359132a6c27a49d5ad4b5e118328db6a366d2de25",
+      "cuda_sha256": "75bfe0b047f5b26fea84448eb801f8b6363ce4df5312c581fc00cce12bebb876",
+      "executable_sha256": "0b2d3af8c3f69703feb60aa11aff3cbe766d3606f9011930b45a284a1988e11e",
+      "oracle_sha256": "4e9b91196b66baadac45af58816ee5bf4b28e2e29b1ae8fa5e9d438e962983ea",
+      "scenes_sha256": "d5e6c6d5b8bff4634e309cd1e0c55984d8e54e002d32043018cb68937782a241",
+      "harness_sha256": "b239e8339c06214c469358abb13c50c4e933ad204776b6300b16dd6fb38c272c"
+    },
+    "selective": {
+      "source_commit": "32291fb7d93a3096bec90d8f5dec0fce6cf3bbf4",
+      "metal_sha256": "4e9872c23c31ccdc141790af1b3f473c4f84720ce613442616e5c6e2a073f847",
+      "cuda_sha256": "f3880c41def779d9f94397ff1d810bc89df4e2e2fe26d7fdb23199526200a1b8",
+      "executable_sha256": "8d0412f098a7c56d1712670eb24f29686e609e158699bbed8b2832826c941137",
+      "oracle_sha256": "4e9b91196b66baadac45af58816ee5bf4b28e2e29b1ae8fa5e9d438e962983ea",
+      "scenes_sha256": "d5e6c6d5b8bff4634e309cd1e0c55984d8e54e002d32043018cb68937782a241",
+      "harness_sha256": "b239e8339c06214c469358abb13c50c4e933ad204776b6300b16dd6fb38c272c"
+    }
+  },
+  "device": "Apple M1",
+  "measured_runner_sha256": "9f254d6714089c76f72652215af57885eca5d949e4de063b02c5935559506bb2",
+  "published_runner_sha256": "c3b1e91e7f5358699d1c1ebef0d4cccc2d93e4ac73d1879434cfaf107e33ec1b",
+  "cuda_validation": "Host-side C++ compilation of kernel bodies with a research shim; no NVIDIA device measurement."
+}

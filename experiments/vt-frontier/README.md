@@ -26,6 +26,10 @@ All four builds start from `f734bcd3d6a02b37133a4a647afb6b5d2f485245`, after the
 
 The runner applies the three included patches to isolated source archives. It checks the packaged shader against the source shader and records SHA-256 digests for the patches, shaders, executable, oracle, scene definitions and harness. The four builds share byte-identical oracle, scene and harness sources. One discarded run per arm precedes eight measured rounds. Orders are `ABDC`, `BCAD`, `CDBA`, `DACB`, repeated twice. Each arm occupies every position twice. The output includes the manifest, patches, logs, raw JSON and a median-and-range summary for all measured metrics.
 
+## Choosing the secondary seed
+
+[Matched two-seed experiment](matched/README.md). Both arms use the same eligibility rule and visit up to six edge-adjacent faces. With the same maximum budget, the geometric choice raises same-frame Fold recall from 86.48% to 99.33%. In Shear it lowers that metric from 97.32% to 96.75%.
+
 ## Historical comparisons
 
 Two earlier experiments motivated this ablation. The original Dual-Frontier branch combined spatial refinement, temporal pulls, stratified sampling and reverse witnesses. On Fold, same-frame VT rose from 63.11% to 98.38% against its own baseline. Its Shear EE Top-4 regression prompted the controls above.
